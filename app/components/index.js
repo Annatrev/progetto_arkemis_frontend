@@ -7,5 +7,6 @@ export { default as ModuloRegistrazione } from "./ModuloRegistrazione.jsx";
 export { default as NuovaCucinata } from "./NuovaCucinata.jsx";
 export { default as OrariCucinata } from "./OrariCucinata.jsx";
 export { default as OrarioRicetta } from "./OrarioRicetta.jsx";
+export { default as Passo } from "./Passo.jsx";
 export { default as Riepilogo } from "./Riepilogo.jsx";
 export { default as SceltaGiorno } from "./SceltaGiorno.jsx";

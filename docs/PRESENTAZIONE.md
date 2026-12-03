@@ -14,9 +14,11 @@ flowchart LR
     R <-->|link| L
     H -->|Nuova cucinata| N[Ricette]
     N -->|Avanti| O[Orari]
-    H -->|Riprendi / Vedi l'ultima| C[La mia cucinata: passo passo]
-    O -->|Calcola| C
-    C -->|Fine| H
+    O -->|Calcola| RI[Riepilogo]
+    H -->|Vedi l'ultima| RI
+    RI -->|Iniziamo| P[Passo passo]
+    H -->|Riprendi| P
+    P -->|Fine| H
 ```
 
 | Schermata | Indirizzo | Stato |
@@ -27,7 +29,9 @@ flowchart LR
 | Nuova cucinata · ricette | `/nuova` | fatta |
 | Nuova cucinata · orari | `/nuova/orari` | fatta |
 | La mia cucinata · riepilogo | `/cucinata` | fatta |
-| Passo passo | `/cucinata` | in arrivo |
+| Passo passo | `/cucinata` | fatto (manca lo schermo sempre acceso) |
+
+**7 schermate su 6 pagine**: riepilogo e passo passo sono la stessa pagina, `/cucinata`, che mostra l'uno o l'altro secondo lo stato della cucinata. Raggruppate per la demo sono 5: accesso, Home, Nuova cucinata (ricette e orari), riepilogo, passo passo. Tra ricette e orari i dati passano in `localStorage`; tra orari e riepilogo passano dal backend (la cucinata salvata).
 
 **Una scelta mia: la Home.** All'inizio il piano era "niente home, dopo il login si va alla Nuova cucinata". L'ho cambiato: dalla Home scegli tu se fare una nuova cucinata o riprendere l'ultima ("Riprendi" se è a metà, "Vedi l'ultima cucinata" se è pianificata o finita).
 

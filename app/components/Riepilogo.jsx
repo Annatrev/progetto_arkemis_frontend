@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -31,9 +30,7 @@ function nomiRicette(passi) {
 }
 
 export default function Riepilogo({ cucinata, iniziamo, avvio }) {
-  const router = useRouter();
   const piano = cucinata.piano;
-  const finita = cucinata.stato === "finita";
 
   return (
     <div className="flex flex-col gap-4">
@@ -47,9 +44,7 @@ export default function Riepilogo({ cucinata, iniziamo, avvio }) {
 
       <Card>
         <CardHeader>
-          <CardDescription>
-            {finita ? "Era iniziata alle" : "Devi iniziare alle"}
-          </CardDescription>
+          <CardDescription>Devi iniziare alle</CardDescription>
           <CardTitle className="text-5xl font-semibold text-senape">
             {piano.inizio}
           </CardTitle>
@@ -57,12 +52,6 @@ export default function Riepilogo({ cucinata, iniziamo, avvio }) {
         <CardContent className="flex flex-col gap-1 text-base">
           <p>Finisci alle {piano.fine}</p>
           <p>Forno acceso {piano.indicatori.minuti_forno} minuti</p>
-          {piano.indicatori.minuti_risparmiati > 0 && (
-            <p>
-              Hai risparmiato {piano.indicatori.minuti_risparmiati} minuti
-              accorpando le preparazioni
-            </p>
-          )}
           <p>{piano.passi.length} passi</p>
         </CardContent>
       </Card>
@@ -78,23 +67,9 @@ export default function Riepilogo({ cucinata, iniziamo, avvio }) {
         </CardContent>
       </Card>
 
-      {finita ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-center text-senape">Questa cucinata è finita</p>
-          <Button size="lg" className="w-full" onClick={() => router.push("/")}>
-            Torna alla home
-          </Button>
-        </div>
-      ) : (
-        <Button
-          size="lg"
-          className="w-full"
-          disabled={avvio}
-          onClick={iniziamo}
-        >
-          Iniziamo
-        </Button>
-      )}
+      <Button size="lg" className="w-full" disabled={avvio} onClick={iniziamo}>
+        Iniziamo
+      </Button>
     </div>
   );
 }

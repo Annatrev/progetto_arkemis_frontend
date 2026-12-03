@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { chiama } from "../api";
+import Passo from "./Passo";
 import Riepilogo from "./Riepilogo";
 
 export default function LaMiaCucinata() {
@@ -12,10 +12,15 @@ export default function LaMiaCucinata() {
   const [cucinata, setCucinata] = useState(null);
   const [caricamento, setCaricamento] = useState(true);
   const [avvio, setAvvio] = useState(false);
+  const [attesa, setAttesa] = useState(false);
   const [errore, setErrore] = useState("");
 
+  // parte ogni volta che la pagina compare, anche se Next l'aveva solo nascosta
   useEffect(() => {
     async function carica() {
+      setAvvio(false);
+      setAttesa(false);
+      setErrore("");
       try {
         const risposta = await chiama("/cucinata");
         if (risposta.ok) {
@@ -53,23 +58,46 @@ export default function LaMiaCucinata() {
     setAvvio(false);
   }
 
-  if (caricamento) {
-    return <p className="text-muted-foreground">Un momento…</p>;
+  // Avanti e Indietro: salvo il nuovo passo nel backend
+  async function vai(numero) {
+    setErrore("");
+    setAttesa(true);
+    try {
+      const risposta = await chiama("/cucinata/passo", {
+        method: "PATCH",
+        body: JSON.stringify({ passo_corrente: numero }),
+      });
+      if (risposta.ok) {
+        setCucinata(await risposta.json());
+      } else if (risposta.status !== 401) {
+        setErrore("Qualcosa è andato storto. Riprova tra qualche minuto.");
+      }
+    } catch {
+      setErrore("Non riesco a collegarmi. Riprova tra qualche minuto.");
+    }
+    setAttesa(false);
   }
 
-  // il passo passo arriverà qui
-  if (cucinata && cucinata.stato === "iniziata") {
-    return (
-      <div className="flex flex-col items-center gap-4 text-center">
-        <h1 className="text-3xl font-semibold">
-          Passo {cucinata.passo_corrente + 1} di {cucinata.piano.passi.length}
-        </h1>
-        <p className="text-muted-foreground">Il passo passo è in arrivo</p>
-        <Link href="/" className="underline">
-          Torna alla home
-        </Link>
-      </div>
-    );
+  async function finisci() {
+    setErrore("");
+    setAttesa(true);
+    try {
+      const risposta = await chiama("/cucinata/fine", { method: "POST" });
+      if (risposta.ok) {
+        router.push("/");
+        return;
+      }
+      if (risposta.status !== 401) {
+        setErrore("Qualcosa è andato storto. Riprova tra qualche minuto.");
+      }
+    } catch {
+      setErrore("Non riesco a collegarmi. Riprova tra qualche minuto.");
+    }
+    setAttesa(false);
+  }
+
+  if (caricamento) {
+    return <p className="text-muted-foreground">Un momento…</p>;
   }
 
   return (
@@ -81,7 +109,15 @@ export default function LaMiaCucinata() {
           </AlertDescription>
         </Alert>
       )}
-      {cucinata && (
+      {cucinata && cucinata.stato === "iniziata" && (
+        <Passo
+          cucinata={cucinata}
+          vai={vai}
+          finisci={finisci}
+          attesa={attesa}
+        />
+      )}
+      {cucinata && cucinata.stato !== "iniziata" && (
         <Riepilogo cucinata={cucinata} iniziamo={iniziamo} avvio={avvio} />
       )}
     </div>

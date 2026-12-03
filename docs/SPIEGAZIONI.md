@@ -21,6 +21,8 @@
 14. [Nuova cucinata, pagina 2: gli orari e "Calcola"](#14-nuova-cucinata-pagina-2-gli-orari-e-calcola)
 15. [La mia cucinata: il riepilogo e "Iniziamo"](#15-la-mia-cucinata-il-riepilogo-e-iniziamo)
 16. [La rotellina che restava accesa: Next nasconde le pagine](#16-la-rotellina-che-restava-accesa-next-nasconde-le-pagine)
+17. [Il passo passo (`Passo.jsx`)](#17-il-passo-passo-passojsx)
+18. [Riassunto: le schermate e le pagine](#18-riassunto-le-schermate-e-le-pagine)
 
 Glossario veloce in fondo.
 
@@ -440,7 +442,7 @@ Il componente si chiama `Benvenuto` e non `Home` perché `Home` è già il nome 
 | La mia cucinata è… | Pulsante | Dove porta |
 |---|---|---|
 | `iniziata` | "Riprendi da dove avevi lasciato" | `/cucinata`, al passo salvato |
-| `pianificata` o `finita` | "Vedi l'ultima cucinata" | `/cucinata`, alla schermata d'inizio (senza "Iniziamo" se è finita) |
+| `pianificata` o `finita` | "Vedi l'ultima cucinata" | `/cucinata`, alla schermata d'inizio (con "Iniziamo" anche se è finita, per rifarla) |
 | non ce l'ho (404) | nessuno | |
 
 "Nuova cucinata" c'è sempre. Sotto il pulsante della cucinata, il suo giorno.
@@ -1070,7 +1072,7 @@ Sempre visibile sotto "Calcola", piccola (`text-xs`) e in **senape** perché è 
 Pagina `/cucinata`. File: `LaMiaCucinata.jsx` (il padre: carica la cucinata e decide cosa mostrare), `Riepilogo.jsx` (le due nuvolette e il pulsante). Nessun componente shadcn nuovo.
 
 ### Le decisioni prese insieme
-- **Due nuvolette**: una con gli orari (**inizio in grande**, fine, minuti di forno, minuti risparmiati, numero dei passi), una con le **ricette**.
+- **Due nuvolette**: una con gli orari (**inizio in grande**, fine, minuti di forno, numero dei passi), una con le **ricette**.
 - **Niente "Ciao, <nome>"** (così non serve chiamare `GET /me`) e **niente data**: il titolo è "La tua cucinata".
 - In alto **"← Cambia ricette"**, che torna a `/nuova` (non alla Home): dal riepilogo, se il piano non mi convince, rifaccio le scelte.
 
@@ -1079,7 +1081,7 @@ Pagina `/cucinata`. File: `LaMiaCucinata.jsx` (il padre: carica la cucinata e de
 | Stato della cucinata | Cosa si vede |
 |---|---|
 | `pianificata` | il riepilogo e **"Iniziamo"** |
-| `finita` | lo stesso riepilogo, con "Era iniziata alle"; al posto di "Iniziamo" la scritta "Questa cucinata è finita" e "Torna alla home" |
+| `finita` | lo stesso riepilogo, identico, con "Iniziamo" per rifarla da capo (decisione del 03/12, sera) |
 | `iniziata` | per ora un segnaposto "Passo 1 di 61": il passo passo è la prossima schermata |
 | nessuna (404) | si torna alla Home |
 
@@ -1149,28 +1151,23 @@ Per ogni passo, per ogni nome: se non è già nella lista (`!nomi.includes(nome)
 **La nuvoletta degli orari**:
 
 ```jsx
-<CardDescription>
-  {finita ? "Era iniziata alle" : "Devi iniziare alle"}
-</CardDescription>
+<CardDescription>Devi iniziare alle</CardDescription>
 <CardTitle className="text-5xl font-semibold text-senape">
   {piano.inizio}
 </CardTitle>
 ```
-L'ora di inizio è la cosa più importante: `text-5xl` la fa grande (48 punti), in senape. Sopra, la frase piccola cambia se la cucinata è finita.
+L'ora di inizio è la cosa più importante: `text-5xl` la fa grande (48 punti), in senape.
 
-```jsx
-{piano.indicatori.minuti_risparmiati > 0 && (
-  <p>Hai risparmiato {piano.indicatori.minuti_risparmiati} minuti accorpando le preparazioni</p>
-)}
-```
-I minuti risparmiati compaiono solo se ce ne sono: "Hai risparmiato 0 minuti" sarebbe strano. Sono il tempo guadagnato facendo insieme la stessa preparazione per più ricette (per esempio pelare la zucca per due ricette): fanno vedere a cosa serve l'ottimizzatore.
+**I minuti risparmiati non si mostrano più** (decisione del 04/12). Il backend li manda (`indicatori.minuti_risparmiati`), ma sono solo i minuti guadagnati **accorpando le preparazioni al banco** (pelare la zucca una volta per due ricette), non i minuti di **forno** risparmiati. Spesso valgono 0 (l'ottimizzatore può scegliere di non accorpare, se gli conviene di più iniziare tardi), e comparivano solo in certe cucinate: confondevano. Il risparmio di forno rispetto a fare le ricette una alla volta è la US19, per dopo.
 
 **In fondo**:
 
 ```jsx
-{finita ? ( …"Questa cucinata è finita"… "Torna alla home"… ) : ( <Button … disabled={avvio} onClick={iniziamo}>Iniziamo</Button> )}
+<Button size="lg" className="w-full" disabled={avvio} onClick={iniziamo}>
+  Iniziamo
+</Button>
 ```
-`condizione ? A : B`: con una cucinata finita non c'è "Iniziamo", perché il backend non sa ricominciarla (decisione del 03/12).
+Sempre "Iniziamo", anche con una cucinata finita: il backend la rimette `iniziata` al passo 0 e la si rifà da capo. Gli orari restano quelli del piano calcolato. (Prima, con una finita, c'erano "Questa cucinata è finita" e "Torna alla home": li abbiamo tolti, e con loro `useRouter`, che serviva solo a quel pulsante.)
 
 ### Un errore utile: `"use client"`
 La prima build si è fermata:
@@ -1179,7 +1176,7 @@ La prima build si è fermata:
 Error: You're importing a module that depends on `useRouter` into a React Server Component module.
 ```
 
-`Riepilogo.jsx` usa `useRouter` (per "Torna alla home"), ma non aveva `"use client"` in cima. Le pagine (`page.js`) per Next sono componenti "del server"; un componente che usa cose del browser (stato, clic, `useRouter`) deve dirlo con `"use client"`. `ListaRicette.jsx` e `OrarioRicetta.jsx` non ce l'hanno e funzionano: non usano hook, e vengono usati solo da componenti che sono già `"use client"`. `Riepilogo` invece usa un hook lui stesso.
+`Riepilogo.jsx` usava `useRouter` (per "Torna alla home", poi tolto), ma non aveva `"use client"` in cima. Le pagine (`page.js`) per Next sono componenti "del server"; un componente che usa cose del browser (stato, clic, `useRouter`) deve dirlo con `"use client"`. `ListaRicette.jsx` e `OrarioRicetta.jsx` non ce l'hanno e funzionano: non usano hook, e vengono usati solo da componenti che sono già `"use client"`. `Riepilogo` invece usa un hook lui stesso.
 
 ---
 
@@ -1224,6 +1221,225 @@ Un effetto collaterale, questa volta comodo: tornando da "Orari" a "Ricette" (o 
 
 ---
 
+## 17. Il passo passo (`Passo.jsx`)
+
+Pagina `/cucinata`, quando la cucinata è `iniziata`. File: `Passo.jsx` (nuovo: come si vede un passo e i pulsanti) e `LaMiaCucinata.jsx` (le chiamate al backend). Nessun componente shadcn nuovo.
+
+### Da dove arrivano i dati
+Il piano è salvato nel database come **una colonna sola**, `cucinate.piano`, di tipo `JSONB`: tutto l'oggetto JSON (inizio, fine, indicatori, la lista dei passi), salvato intero quando il calcolo riesce (la "fotografia" del backend). Non c'è una tabella dei passi. (Da non confondere con la tabella `passaggi`, che contiene i passaggi delle **ricette**, cioè il ricettario da cui parte l'ottimizzatore.)
+
+Quindi non serve nessuna chiamata nuova: `GET /cucinata` restituisce già tutto il piano. L'unica cosa che cambia durante la cucinata è `passo_corrente`, una colonna normale di `cucinate`.
+
+```jsx
+const passi = cucinata.piano.passi;
+const numero = cucinata.passo_corrente;
+const passo = passi[numero];
+const prossimo = passi[numero + 1];
+const ultimo = numero === passi.length - 1;
+```
+`passi[numero]` prende dalla lista il passo in quella posizione (si conta da 0). Dopo l'ultimo, `passi[numero + 1]` non esiste e vale `undefined`: per questo "Prossimo" compare solo `{prossimo && …}`. `ultimo` dice se sono all'ultimo passo.
+
+### Le decisioni prese insieme
+- **Si vede:** orario di inizio e fine, durata, la **descrizione grande e intera**, la **temperatura** del forno (solo quando c'è), le **ricette** per cui serve il passo.
+- **Non si vede:** luogo, utensile, "va da solo" (per ora).
+- **"Passo 8 di 61"** solo testo (la barra forse dopo).
+- **Passi accorpati:** al posto della descrizione, le istruzioni di ogni ricetta, divise da una linea.
+- **"Prossimo"** in una nuvoletta piccola, con il testo trasparente, al massimo 2 righe.
+- **Avanti** verde e più largo, **Indietro** trasparente (`outline`).
+
+### Ci sta tutto nello schermo?
+La descrizione più lunga del database ha 106 caratteri ("In padella a fuoco spento stempera il pesto…"), la media 47. A 24 punti stanno circa 22 caratteri per riga: la più lunga va su 5 righe. Con tutto il resto si arriva a circa 465–555 punti, su circa 700 disponibili in Safari: ci sta.
+
+### L'orario
+
+```jsx
+{passo.durata_min > 0
+  ? `${passo.inizio} – ${passo.fine} · ${passo.durata_min} minuti`
+  : passo.inizio}
+```
+"Spegni il forno" dura 0 minuti: "20:28 – 20:28 · 0 minuti" sarebbe strano, quindi in quel caso solo l'ora.
+
+### La descrizione, o le istruzioni degli accorpati
+
+```jsx
+{passo.tipo === "accorpato" ? (
+  <div className="flex flex-col">
+    {passo.dettagli.map((dettaglio) => (
+      <p
+        key={dettaglio}
+        className="border-t py-2 text-xl font-semibold first:border-t-0 first:pt-0"
+      >
+        {dettaglio}
+      </p>
+    ))}
+  </div>
+) : (
+  <p className="text-2xl font-semibold">{passo.descrizione}</p>
+)}
+```
+- Un passo **accorpato** (per esempio "Pela zucca (2 ricette)") ha in `dettagli` le istruzioni di ogni ricetta, già con il nome davanti: "Torta salata di zucca: Pela la zucca e togli i semi". Le mostro una per riga.
+- **La linea tra una e l'altra**: `border-t` mette un bordo sopra ogni riga; `first:border-t-0` lo toglie alla prima (non serve una linea in cima), `first:pt-0` toglie lo spazio sopra la prima. Niente componenti in più.
+- Gli accorpati sono un po' più piccoli (`text-xl`) degli altri (`text-2xl`), perché sono più righe.
+- Nessuna riga viene tagliata: si legge **sempre tutto**.
+
+### Temperatura e ricette
+
+```jsx
+{passo.temperatura && (
+  <p className="text-lg text-senape">Forno a {passo.temperatura} °C</p>
+)}
+<p className="text-accent">{passo.ricette.join(", ")}</p>
+```
+La temperatura c'è solo nei passi del forno (negli altri è `null`, e `&&` non mostra niente). `join(", ")` unisce i nomi delle ricette con una virgola. Sono in **azzurro** (`text-accent`): tutto panna e senape era troppo monocromatico.
+
+### "Prossimo"
+
+```jsx
+{prossimo && (
+  <Card size="sm">
+    <CardContent className="text-sm text-muted-foreground">
+      <p>Prossimo · {prossimo.inizio}</p>
+      <p className="line-clamp-2">{prossimo.descrizione}</p>
+    </CardContent>
+  </Card>
+)}
+```
+- `size="sm"`: la Card di shadcn ha anche una versione più piccola, con meno spazio dentro.
+- `text-sm text-muted-foreground`: piccolo e con il panna al 70%.
+- `line-clamp-2`: al massimo 2 righe; se la descrizione è più lunga finisce con "…". La si legge intera al passo dopo.
+- È così che ci si ricorda di sfornare: non ci sono popup.
+
+### Tutto centrato
+
+```jsx
+<div className="flex min-h-[80vh] flex-col gap-4 pb-28 text-center">
+  <Link href="/" className="self-start …">← Home</Link>
+  <p>Passo …</p>
+  <div className="flex flex-1 flex-col justify-center gap-4">
+    …le due nuvolette…
+  </div>
+  …il footer…
+</div>
+```
+- `text-center`: tutte le scritte centrate. `self-start` tiene solo "← Home" a sinistra, come gli altri link "indietro".
+- `min-h-[80vh]`: la pagina è alta almeno l'80% dello schermo (`vh` = altezza della finestra).
+- `flex-1` sul blocco delle nuvolette: prende tutto lo spazio rimasto; `justify-center` mette le nuvolette a metà di quello spazio.
+- `pb-28`: spazio vuoto in fondo, alto quanto il footer, così l'ultima nuvoletta non finisce sotto i pulsanti.
+
+### I pulsanti, in un footer fisso
+
+```jsx
+<div className="fixed inset-x-0 bottom-0 border-t bg-background">
+  <div className="mx-auto flex w-full max-w-sm gap-3 p-4">
+    <Button
+      variant="outline"
+      className="h-14 flex-1 text-lg"
+      disabled={attesa || numero === 0}
+      onClick={() => vai(numero - 1)}
+    >
+      Indietro
+    </Button>
+    <Button
+      className="h-14 flex-[2] flex-col gap-0 text-lg"
+      disabled={attesa}
+      onClick={ultimo ? finisci : () => vai(numero + 1)}
+    >
+      {ultimo ? "Fine" : "Avanti"}
+      {ultimo && (
+        <span className="text-xs font-normal">torna alla home</span>
+      )}
+    </Button>
+  </div>
+</div>
+```
+- `fixed bottom-0`: la barra è **attaccata al fondo dello schermo**, non della pagina. Anche se un passo è lungo e la pagina scorre, i pulsanti restano sempre lì, nello stesso punto.
+- `inset-x-0`: larga quanto lo schermo, da sinistra a destra. `bg-background` le dà lo sfondo blu notte (altrimenti ci si vedrebbe il testo sotto), `border-t` la linea sopra.
+- Il `div` dentro (`mx-auto max-w-sm`) tiene i pulsanti larghi come il resto della pagina.
+- **"Fine"**: `flex-col gap-0` mette le scritte del pulsante una sotto l'altra; la seconda, "torna alla home", è piccola (`text-xs`) e c'è solo all'ultimo passo.
+- `h-14 text-lg`: alti 56 punti e con il testo grande, da toccare con le mani sporche (il `size="lg"` di shadcn è alto solo 36).
+- `flex-1` e `flex-[2]`: lo spazio si divide in 3 parti, una a Indietro e due ad Avanti, che è quello che si usa di più.
+- **Indietro** è disattivato al primo passo (`numero === 0`) e mentre aspetto il backend (`attesa`).
+- **All'ultimo passo** lo stesso pulsante diventa "Fine" e chiama `finisci` invece di `vai`.
+
+**E il "setPasso"?** Non c'è uno stato `passo` a parte: il numero sta dentro la cucinata (`passo_corrente`), e il "set" è `setCucinata`. Avanti chiama `vai(numero + 1)`, Indietro `vai(numero - 1)`; `vai` manda il numero al backend e, quando risponde, fa `setCucinata` con la cucinata aggiornata. Non cambio il passo **prima** della risposta: se il backend non rispondesse, lo schermo mostrerebbe un passo diverso da quello salvato.
+
+### Le chiamate (`LaMiaCucinata.jsx`)
+
+```jsx
+async function vai(numero) {
+  setErrore("");
+  setAttesa(true);
+  try {
+    const risposta = await chiama("/cucinata/passo", {
+      method: "PATCH",
+      body: JSON.stringify({ passo_corrente: numero }),
+    });
+    if (risposta.ok) {
+      setCucinata(await risposta.json());
+    } else if (risposta.status !== 401) {
+      setErrore("Qualcosa è andato storto. Riprova tra qualche minuto.");
+    }
+  } catch {
+    setErrore("Non riesco a collegarmi. Riprova tra qualche minuto.");
+  }
+  setAttesa(false);
+}
+```
+- `PATCH` è il metodo HTTP per **cambiare un pezzo** di una cosa che esiste già (qui solo il passo). Il corpo è `{"passo_corrente": 8}`.
+- Il backend salva il passo e risponde con la cucinata aggiornata: la metto nello stato e React ridisegna il passo nuovo. Il passo è salvato **nel backend**: chiudendo l'app e premendo "Riprendi" dalla Home (anche da un altro telefono) riparto da lì.
+- `attesa` disattiva i pulsanti finché non arriva la risposta: un doppio tocco non salta un passo.
+- Se qualcosa va storto resto sul passo dov'ero, con il messaggio rosso in alto.
+
+`finisci` è uguale, con `POST /cucinata/fine`: se riesce vado alla Home, dove la cucinata compare come "Vedi l'ultima cucinata".
+
+### Una cosa sola, due schermate
+`LaMiaCucinata` ora mostra il passo **o** il riepilogo secondo lo stato:
+
+```jsx
+{cucinata && cucinata.stato === "iniziata" && <Passo … />}
+{cucinata && cucinata.stato !== "iniziata" && <Riepilogo … />}
+```
+"Iniziamo" cambia lo stato in `iniziata`: React ridisegna e compare il primo passo, senza cambiare pagina.
+
+All'inizio dell'effetto che carica la cucinata rimetto a posto `avvio`, `attesa` ed `errore`: è la regola del capitolo 16 (Next può rimostrare la pagina con lo stato di quando l'ho lasciata, per esempio con `attesa` ancora `true` dopo "Fine").
+
+---
+
+## 18. Riassunto: le schermate e le pagine
+
+Una **schermata** è quello che vedo; una **pagina** è un indirizzo, cioè una cartella in `app/` con dentro `page.js`. Non coincidono: l'app ha **7 schermate su 6 pagine**.
+
+| # | Schermata | Pagina | Componente |
+|---|---|---|---|
+| 1 | Login | `/login` | `ModuloLogin` |
+| 2 | Registrazione | `/registrazione` | `ModuloRegistrazione` |
+| 3 | Home | `/` | `Benvenuto` |
+| 4 | Nuova cucinata: giorno e ricette | `/nuova` | `NuovaCucinata` (con `SceltaGiorno` e `ListaRicette`) |
+| 5 | Nuova cucinata: orari (con la rotellina "Calcolando…") | `/nuova/orari` | `OrariCucinata` (con `OrarioRicetta`) |
+| 6 | Riepilogo ("Devi iniziare alle…", Iniziamo) | `/cucinata` | `LaMiaCucinata` → `Riepilogo` |
+| 7 | Passo passo | `/cucinata` | `LaMiaCucinata` → `Passo` |
+
+- **Riepilogo e passo passo sono la stessa pagina.** `LaMiaCucinata` carica la cucinata e sceglie cosa mostrare dallo stato: `iniziata` → il passo passo; `pianificata` o `finita` → il riepilogo (capitolo 17, "Una cosa sola, due schermate").
+- **La rotellina** non è una schermata a parte: è la pagina degli orari che, mentre `calcolo` è `true`, mostra solo lo spinner (capitolo 14).
+
+### Come passano i dati da una schermata all'altra
+
+```
+Login/Registrazione ──token──▶ localStorage ──token──▶ tutte le chiamate
+/nuova ──"scelte" (giorno e ricette)──▶ localStorage ──▶ /nuova/orari
+/nuova/orari ──POST /cucinata──▶ backend ──GET /cucinata──▶ /cucinata
+/cucinata: Avanti/Indietro ──PATCH /cucinata/passo──▶ backend
+```
+
+- **Tra 4 e 5 il ponte è `localStorage`**: sono due pagine, e lo stato (`useState`) muore con la pagina (capitolo 12).
+- **Tra 5 e 6 il ponte è il backend**: "Calcola" salva la cucinata, `/cucinata` la rilegge. È salvata per sempre, quindi dalla Home ci si torna quando si vuole.
+- **Dentro 6 e 7** non serve un ponte: è la stessa pagina, la cucinata sta nello stato di `LaMiaCucinata`.
+
+### Per la demo, in 5 gruppi
+Accesso (login e registrazione) · Home · Nuova cucinata (ricette e orari) · Riepilogo · Passo passo.
+
+---
+
 ## Glossario
 
 - **App Router**: il modo di Next di fare le pagine: una cartella in `app/` per ogni indirizzo, con dentro `page.js`.
@@ -1235,6 +1451,7 @@ Un effetto collaterale, questa volta comodo: tornando da "Orari" a "Ricette" (o 
 - **Date Picker**: in shadcn, il Calendar dentro un Popover.
 - **`metadata`**: titolo e descrizione della pagina, che Next mette nell'intestazione HTML (non si vedono nella pagina).
 - **Popover**: una finestrella che si apre sotto un pulsante (`PopoverTrigger`) e si chiude toccando fuori.
+- **`PATCH`**: il metodo HTTP per cambiare un pezzo di una cosa che esiste già (per noi: il passo corrente della cucinata).
 - **Placeholder**: il testo grigio che un campo vuoto mostra al posto del valore ("ore", "minuti").
 - **Props**: i dati che un componente padre passa a un figlio, come `giorno` e `setGiorno` a `SceltaGiorno`.
 - **Select**: un menu a tendina di shadcn (`Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`).
