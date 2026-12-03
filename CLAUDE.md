@@ -13,7 +13,8 @@
 - Sii critico: se una richiesta ha un punto debole, dillo prima di eseguirla.
 
 ## Struttura
-- `app/<rotta>/page.js`: le pagine (`/login`, `/registrazione`, `/nuova`, `/cucinata`).
+- `app/<rotta>/page.js`: le pagine (`/` la Home, `/login`, `/registrazione`, `/nuova`, `/cucinata`).
+- `app/api.js`: l'indirizzo del backend, il token in `localStorage` (chiave `token`) e `chiama()` per le rotte con il token (con un 401 si torna al login).
 - `app/components/`: i componenti nostri, esportati da `app/components/index.js` (una riga per componente).
 - `components/ui/`: i pezzi di shadcn (`npx shadcn@latest add ...`), da non modificare a mano.
 - `app/globals.css`: la palette nelle variabili di shadcn, con tema scuro fisso (`dark` su `<html>`):
