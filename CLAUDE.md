@@ -7,7 +7,9 @@
 - Il modello per lo stile è il corso: https://github.com/davelista/corso-coding-arkemis (giorni 14–16, per esempio `giorno-16/soluzioni/armadio-next`).
 
 ## Come lavoriamo
-- **Prima proponi, poi scrivi**: per ogni schermata proponi file e componenti e aspetta l'ok.
+- **Passo passo, insieme**: componenti, file e modifiche si decidono con l'utente un pezzo alla volta. Niente codice prima dell'ok su quel pezzo.
+- **Ogni spiegazione** del codice va in `docs/SPIEGAZIONI.md`, in un capitolo (con indice e glossario aggiornati). Le cose da mostrare alla demo in `docs/PRESENTAZIONE.md`.
+- Il codice si scrive già formattato come Prettier (righe lunghe a capo, un attributo per riga).
 - Solo strumenti del corso: `useState`, `useEffect`, `fetch`, `"use client"`. Niente librerie in più.
 - Nomi in italiano, componenti piccoli, pochi commenti: il codice deve sembrare scritto da chi ha seguito il corso.
 - Sii critico: se una richiesta ha un punto debole, dillo prima di eseguirla.
