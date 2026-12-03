@@ -13,9 +13,10 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { chiama, leggiToken } from "../api";
 
-// "2026-12-06" → "06/12/2026"
+// "2026-12-04" → "4/12"
 function giornoItaliano(giorno) {
-  return giorno.split("-").reverse().join("/");
+  const parti = giorno.split("-");
+  return Number(parti[2]) + "/" + Number(parti[1]);
 }
 
 export default function Benvenuto() {
@@ -44,7 +45,9 @@ export default function Benvenuto() {
         if (risposta.ok) {
           setCucinata(await risposta.json());
         } else if (risposta.status !== 404) {
-          setErrore("Non riesco a caricare la tua cucinata. Riprova tra qualche minuto.");
+          setErrore(
+            "Non riesco a caricare la tua cucinata. Riprova tra qualche minuto.",
+          );
         }
       } catch {
         setErrore("Non riesco a collegarmi. Riprova tra qualche minuto.");
@@ -61,31 +64,45 @@ export default function Benvenuto() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle className="text-2xl text-senape">Ciao, {nome}</CardTitle>
+        <CardTitle className="text-2xl text-senape">Ciao {nome}</CardTitle>
         <CardDescription>Cosa cuciniamo oggi?</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
+        <Button
+          size="lg"
+          className="w-full"
+          onClick={() => router.push("/nuova")}
+        >
+          Nuova cucinata
+        </Button>
         {cucinata && cucinata.stato === "iniziata" && (
-          <Button size="lg" className="w-full" onClick={() => router.push("/cucinata")}>
+          <Button
+            size="lg"
+            className="w-full"
+            onClick={() => router.push("/cucinata")}
+          >
             Riprendi da dove avevi lasciato
           </Button>
         )}
         {cucinata && cucinata.stato !== "iniziata" && (
-          <Button size="lg" variant="secondary" className="w-full" onClick={() => router.push("/cucinata")}>
+          <Button
+            size="lg"
+            variant="secondary"
+            className="h-auto w-full flex-col py-2"
+            onClick={() => router.push("/cucinata")}
+          >
             Vedi l'ultima cucinata
+            <span className="text-xs font-normal text-muted-foreground">
+              Cucinata del {giornoItaliano(cucinata.giorno)}
+            </span>
           </Button>
         )}
-        {cucinata && (
-          <p className="text-center text-sm text-muted-foreground">
-            Cucinata del {giornoItaliano(cucinata.giorno)}
-          </p>
-        )}
-        <Button size="lg" className="w-full" onClick={() => router.push("/nuova")}>
-          Nuova cucinata
-        </Button>
+
         {errore && (
           <Alert variant="destructive">
-            <AlertDescription className="text-destructive">{errore}</AlertDescription>
+            <AlertDescription className="text-destructive">
+              {errore}
+            </AlertDescription>
           </Alert>
         )}
       </CardContent>

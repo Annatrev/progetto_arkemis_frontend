@@ -12,9 +12,10 @@ flowchart LR
     R[Registrazione] --> H[Home]
     L[Login] --> H
     R <-->|link| L
-    H -->|Nuova cucinata| N[Nuova cucinata]
+    H -->|Nuova cucinata| N[Ricette]
+    N -->|Avanti| O[Orari]
     H -->|Riprendi / Vedi l'ultima| C[La mia cucinata: passo passo]
-    N -->|Calcola| C
+    O -->|Calcola| C
     C -->|Fine| H
 ```
 
@@ -23,7 +24,9 @@ flowchart LR
 | Registrazione | `/registrazione` | fatta |
 | Login | `/login` | fatta |
 | Home | `/` | fatta |
-| Nuova cucinata | `/nuova` | in arrivo |
+| Nuova cucinata · ricette | `/nuova` | fatta |
+| Nuova cucinata · orari | `/nuova/orari` | fatta |
+| La mia cucinata · riepilogo | `/cucinata` | fatta |
 | Passo passo | `/cucinata` | in arrivo |
 
 **Una scelta mia: la Home.** All'inizio il piano era "niente home, dopo il login si va alla Nuova cucinata". L'ho cambiato: dalla Home scegli tu se fare una nuova cucinata o riprendere l'ultima ("Riprendi" se è a metà, "Vedi l'ultima cucinata" se è pianificata o finita).
@@ -47,6 +50,20 @@ sequenceDiagram
 - La **password** non resta nel browser: va al backend, che la confronta con l'hash argon2.
 - Il **token** dura 18 ore (una giornata di cucina) e sta in `localStorage`, così resta anche se chiudo la scheda.
 - **Qualsiasi 401** (token scaduto o falso) → il frontend cancella il token e torna al login.
+
+## Una difficoltà: passare i dati tra due pagine
+La Nuova cucinata è in due pagine: prima scelgo **cosa** cucinare, poi **per quando**. Ma lo stato di React (`useState`) è una scatolina che appartiene al componente: cambiando pagina il componente sparisce e la scatolina con lui. Le scelte non arrivano da sole alla seconda pagina.
+
+Le strade possibili: salvarle nel backend come bozza (tabella e rotte nuove per dati che vivono un minuto), metterle nell'indirizzo, tenerle in un layout con il Context di React, oppure in `localStorage`. Ho scelto **`localStorage`**: è il cassetto del browser che uso già per il token, non tocca il backend e non porta cose nuove oltre a `JSON.stringify` e `JSON.parse`.
+
+```mermaid
+flowchart LR
+    P1["/nuova: giorno e ricette (useState)"] -->|Avanti: salva| LS[(localStorage: scelte)]
+    LS -->|all'apertura: legge| P2["/nuova/orari: orari (useState)"]
+    P2 -->|Calcola: POST /cucinata| B[Backend]
+```
+
+**Un bug ostinato: la rotellina che restava accesa.** A volte, premendo "Avanti", compariva la rotellina del calcolo invece degli orari. Causa: con `cacheComponents` Next non toglie le pagine lasciate, le nasconde con il loro stato; la pagina degli orari era stata nascosta con "sto calcolando" ancora acceso. Soluzione: azzerare quello stato nell'effetto che riparte ogni volta che la pagina ricompare.
 
 ## Come parla il frontend con il backend
 Un file solo, `app/api.js`: l'indirizzo del backend, il token, `accedi()` per il login e `chiama()` per le rotte protette (aggiunge l'header con il token e gestisce il 401). Il backend accetta le richieste del frontend grazie al **CORS** (`allow_origins=["http://localhost:3000"]`).

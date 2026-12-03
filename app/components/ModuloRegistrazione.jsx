@@ -43,6 +43,7 @@ export default function ModuloRegistrazione() {
 
   // se sono già dentro vado alla home
   useEffect(() => {
+    setInvio(false);
     if (leggiToken()) {
       router.replace("/");
     }

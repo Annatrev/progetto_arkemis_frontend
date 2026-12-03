@@ -26,6 +26,7 @@ export default function ModuloLogin() {
 
   // se sono già dentro vado alla home
   useEffect(() => {
+    setInvio(false);
     if (leggiToken()) {
       router.replace("/"); // replace sostituisce la pagine nella cronologia così non torni al login
     }
